@@ -9,6 +9,7 @@ from tkinter import ttk, filedialog, messagebox, scrolledtext
 import os
 import json
 import re
+import zipfile
 from typing import List, Dict, Optional, Tuple
 
 class CraftTweakerManager:
@@ -23,6 +24,8 @@ class CraftTweakerManager:
         self.script_content = ""
         self.recipes = []
         self.selected_recipe_index = None
+        self.mods_folder_path = tk.StringVar()
+        self.mod_items = {}  # Dictionary to store mod items
         
         # Create the UI
         self.create_widgets()
@@ -38,20 +41,32 @@ class CraftTweakerManager:
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
         main_frame.columnconfigure(1, weight=1)
-        main_frame.rowconfigure(2, weight=1)
+        main_frame.rowconfigure(3, weight=1)
         
-        # Script selection frame
         script_frame = ttk.LabelFrame(main_frame, text="Selección de Script", padding="5")
         script_frame.grid(row=0, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(0, 10))
         script_frame.columnconfigure(1, weight=1)
         
         ttk.Button(script_frame, text="Seleccionar Script", command=self.select_script).grid(row=0, column=0, padx=(0, 10))
-        ttk.Entry(script_frame, textvariable=self.current_script_path, state="readonly").grid(row=0, column=1, sticky=(tk.W, tk.E))
+        ttk.Label(script_frame, textvariable=self.current_script_path).grid(row=0, column=1, sticky=(tk.W, tk.E))
         ttk.Button(script_frame, text="Nuevo Script", command=self.new_script).grid(row=0, column=2, padx=(10, 0))
+        
+        # Mods folder selection
+        mods_frame = ttk.LabelFrame(main_frame, text="Carpeta de Mods (Opcional)", padding="5")
+        mods_frame.grid(row=1, column=0, columnspan=2, sticky=(tk.W, tk.E), pady=(5, 0))
+        mods_frame.columnconfigure(1, weight=1)
+        
+        ttk.Button(mods_frame, text="Seleccionar Carpeta de Mods", command=self.select_mods_folder).grid(row=0, column=0, padx=(0, 10))
+        ttk.Label(mods_frame, textvariable=self.mods_folder_path).grid(row=0, column=1, sticky=(tk.W, tk.E))
+        ttk.Button(mods_frame, text="Cargar Items de Mods", command=self.load_mod_items).grid(row=0, column=2, padx=(10, 0))
+        
+        # Status label for mod loading
+        self.mod_status_var = tk.StringVar(value="No se han cargado mods")
+        ttk.Label(mods_frame, textvariable=self.mod_status_var, foreground="blue", font=("TkDefaultFont", 8)).grid(row=1, column=0, columnspan=3, pady=(5, 0))
         
         # Left panel - Recipe list
         left_frame = ttk.LabelFrame(main_frame, text="Recetas", padding="5")
-        left_frame.grid(row=1, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(0, 5))
+        left_frame.grid(row=2, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(0, 5))
         left_frame.columnconfigure(0, weight=1)
         left_frame.rowconfigure(0, weight=1)
         
@@ -110,7 +125,7 @@ class CraftTweakerManager:
     def create_recipe_editor(self, parent):
         """Create the recipe editor panel"""
         editor_frame = ttk.LabelFrame(parent, text="Editor de Recetas", padding="5")
-        editor_frame.grid(row=1, column=1, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(5, 0))
+        editor_frame.grid(row=2, column=1, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(5, 0))
         editor_frame.columnconfigure(0, weight=1)
         editor_frame.rowconfigure(3, weight=1)
         
@@ -896,6 +911,320 @@ class CraftTweakerManager:
             self.script_content = ""
             self.recipes = []
             self.update_recipe_list()
+    
+    def select_mods_folder(self):
+        """Select the mods folder"""
+        folder_path = filedialog.askdirectory(
+            title="Seleccionar Carpeta de Mods",
+            initialdir=os.path.expanduser("~")
+        )
+        
+        if folder_path:
+            self.mods_folder_path.set(folder_path)
+            self.mod_status_var.set(f"Carpeta seleccionada: {os.path.basename(folder_path)}")
+    
+    def load_mod_items(self):
+        """Load items from installed mods"""
+        mods_path = self.mods_folder_path.get()
+        if not mods_path or not os.path.exists(mods_path):
+            messagebox.showwarning("Advertencia", "Por favor selecciona una carpeta de mods válida")
+            return
+        
+        try:
+            self.mod_status_var.set("Cargando items de mods...")
+            self.root.update()
+            
+            mod_items_found = 0
+            mods_processed = 0
+            debug_info = []
+            
+            # Look for .jar files in the mods folder
+            jar_files = [f for f in os.listdir(mods_path) if f.endswith('.jar')]
+            debug_info.append(f"Encontrados {len(jar_files)} archivos .jar")
+            
+            for filename in jar_files:
+                jar_path = os.path.join(mods_path, filename)
+                mod_name = os.path.splitext(filename)[0]
+                
+                try:
+                    self.mod_status_var.set(f"Procesando: {mod_name}...")
+                    self.root.update()
+                    
+                    items = self.extract_items_from_mod(jar_path, mod_name)
+                    if items:
+                        self.mod_items.update(items)
+                        mod_items_found += len(items)
+                        debug_info.append(f"{mod_name}: {len(items)} items")
+                    else:
+                        debug_info.append(f"{mod_name}: 0 items")
+                    mods_processed += 1
+                except Exception as e:
+                    debug_info.append(f"{mod_name}: ERROR - {str(e)}")
+                    continue
+            
+            # Update the item mapping with mod items
+            self.item_mapping.update(self.mod_items)
+            
+            # Update all comboboxes
+            self.update_all_comboboxes()
+            
+            # Show detailed results
+            if mod_items_found > 0:
+                self.mod_status_var.set(f"✅ {mod_items_found} items cargados de {mods_processed} mods")
+                messagebox.showinfo("Éxito", f"Se cargaron {mod_items_found} items de {mods_processed} mods\n\nDetalles:\n" + "\n".join(debug_info[:10]))
+            else:
+                # If no items found, offer to load example mod items
+                self.mod_status_var.set("⚠️ No se encontraron items")
+                result = messagebox.askyesno("Sin items", f"No se pudieron extraer items automáticamente.\n\nDetalles:\n" + "\n".join(debug_info[:5]) + "\n\n¿Quieres cargar items de ejemplo de mods populares?")
+                if result:
+                    self.load_example_mod_items()
+                    self.mod_status_var.set("✅ Items de ejemplo cargados")
+            
+        except Exception as e:
+            self.mod_status_var.set("❌ Error al cargar mods")
+            messagebox.showerror("Error", f"Error al cargar items de mods: {str(e)}")
+    
+    def extract_items_from_mod(self, jar_path, mod_name):
+        """Extract item information from a mod JAR file"""
+        items = {}
+        debug_info = []
+        
+        try:
+            with zipfile.ZipFile(jar_path, 'r') as jar:
+                # Look for common item definition files
+                item_files = []
+                all_files = [f.filename for f in jar.filelist]
+                
+                debug_info.append(f"Total files in JAR: {len(all_files)}")
+                
+                # Check for different mod loader formats and structures
+                for file_info in jar.filelist:
+                    filename = file_info.filename.lower()
+                    
+                    # Multiple patterns to catch different mod structures
+                    if (('assets/' in filename and '/models/item/' in filename and filename.endswith('.json')) or
+                        ('data/' in filename and '/recipes/' in filename and filename.endswith('.json')) or
+                        ('assets/' in filename and '/textures/item/' in filename and filename.endswith('.png'))):
+                        item_files.append(file_info.filename)
+                
+                debug_info.append(f"Item-related files found: {len(item_files)}")
+                
+                # Extract mod ID from different sources
+                mod_id = None
+                
+                # Try to get mod ID from assets folder
+                for file_path in item_files:
+                    if 'assets/' in file_path:
+                        parts = file_path.split('/')
+                        if len(parts) >= 2 and parts[0] == 'assets':
+                            mod_id = parts[1]
+                            break
+                
+                # Try to get mod ID from META-INF/mods.toml (Forge)
+                if not mod_id:
+                    try:
+                        if 'META-INF/mods.toml' in all_files:
+                            toml_content = jar.read('META-INF/mods.toml').decode('utf-8')
+                            # Simple regex to find modId
+                            import re
+                            match = re.search(r'modId\s*=\s*["\']([^"\']+)["\']', toml_content)
+                            if match:
+                                mod_id = match.group(1)
+                    except:
+                        pass
+                
+                # Try to get mod ID from fabric.mod.json (Fabric)
+                if not mod_id:
+                    try:
+                        if 'fabric.mod.json' in all_files:
+                            fabric_content = jar.read('fabric.mod.json').decode('utf-8')
+                            fabric_data = json.loads(fabric_content)
+                            mod_id = fabric_data.get('id', None)
+                    except:
+                        pass
+                
+                # Try to get mod ID from mcmod.info (Legacy Forge)
+                if not mod_id:
+                    try:
+                        if 'mcmod.info' in all_files:
+                            mcmod_content = jar.read('mcmod.info').decode('utf-8')
+                            mcmod_data = json.loads(mcmod_content)
+                            if isinstance(mcmod_data, list) and len(mcmod_data) > 0:
+                                mod_id = mcmod_data[0].get('modid', None)
+                    except:
+                        pass
+                
+                # Fallback: guess from filename
+                if not mod_id:
+                    mod_id = mod_name.lower().replace(' ', '').replace('-', '').replace('_', '')
+                    # Remove version numbers
+                    mod_id = re.sub(r'[\d.]+', '', mod_id)[:20]
+                
+                debug_info.append(f"Detected mod ID: {mod_id}")
+                
+                # Process item files - focus on models/item/ for actual items
+                model_files = [f for f in item_files if '/models/item/' in f and f.endswith('.json')]
+                debug_info.append(f"Item model files: {len(model_files)}")
+                
+                # If no model files, try texture files as fallback
+                if not model_files:
+                    texture_files = [f for f in item_files if '/textures/item/' in f and f.endswith('.png')]
+                    model_files = texture_files[:30]  # Limit to avoid overwhelming
+                    debug_info.append(f"Using texture files as fallback: {len(model_files)}")
+                
+                # Process files (limit to avoid overwhelming)
+                processed = 0
+                for item_file in model_files[:50]:  # Increased limit
+                    try:
+                        item_name = os.path.splitext(os.path.basename(item_file))[0]
+                        
+                        # Skip common non-item files
+                        if item_name in ['block', 'fluid', 'entity', 'gui', 'particle']:
+                            continue
+                        
+                        # Create a readable Spanish name
+                        display_name = self.create_display_name(item_name, mod_name)
+                        
+                        # Create the CraftTweaker item code
+                        item_code = f"<item:{mod_id}:{item_name}>"
+                        
+                        items[display_name] = item_code
+                        processed += 1
+                        
+                    except Exception as e:
+                        continue
+                
+                debug_info.append(f"Successfully processed: {processed} items")
+                
+        except Exception as e:
+            debug_info.append(f"Error reading JAR: {str(e)}")
+            print(f"Error reading JAR {jar_path}: {e}")
+            print("Debug info:", debug_info)
+        
+        return items
+    
+    def create_display_name(self, item_name, mod_name):
+        """Create a user-friendly display name for mod items"""
+        # Convert snake_case or camelCase to readable format
+        name = item_name.replace('_', ' ').replace('-', ' ')
+        
+        # Split camelCase
+        import re
+        name = re.sub(r'([a-z])([A-Z])', r'\1 \2', name)
+        
+        # Capitalize each word
+        name = ' '.join(word.capitalize() for word in name.split())
+        
+        # Add mod name prefix (shortened)
+        mod_short = mod_name[:15] if len(mod_name) > 15 else mod_name
+        return f"{name} ({mod_short})"
+    
+    def update_all_comboboxes(self):
+        """Update all comboboxes with new items"""
+        # Get all items including mod items
+        all_items = list(self.item_mapping.keys())
+        
+        # Update output combo
+        if hasattr(self, 'output_combo'):
+            self.output_combo['values'] = all_items
+        
+        # Update input combo
+        if hasattr(self, 'input_combo'):
+            self.input_combo['values'] = all_items
+        
+        # Update grid combos
+        if hasattr(self, 'grid_combos'):
+            for row in self.grid_combos:
+                for combo in row:
+                    combo['values'] = all_items
+    
+    def load_example_mod_items(self):
+        """Load example items from popular mods"""
+        example_items = {
+            # Thermal Expansion
+            "Copper Gear (Thermal)": "<item:thermal:gear_copper>",
+            "Machine Frame (Thermal)": "<item:thermal:machine_frame>",
+            "Copper Ingot (Thermal)": "<item:thermal:copper_ingot>",
+            "Tin Ingot (Thermal)": "<item:thermal:tin_ingot>",
+            "Silver Ingot (Thermal)": "<item:thermal:silver_ingot>",
+            "Lead Ingot (Thermal)": "<item:thermal:lead_ingot>",
+            "Nickel Ingot (Thermal)": "<item:thermal:nickel_ingot>",
+            "Redstone Furnace (Thermal)": "<item:thermal:machine_furnace>",
+            
+            # Tinkers' Construct
+            "Cobalt Ingot (Tinkers)": "<item:tconstruct:cobalt_ingot>",
+            "Ardite Ingot (Tinkers)": "<item:tconstruct:ardite_ingot>",
+            "Manyullyn Ingot (Tinkers)": "<item:tconstruct:manyullyn_ingot>",
+            "Tool Rod (Tinkers)": "<item:tconstruct:tool_rod>",
+            "Pickaxe Head (Tinkers)": "<item:tconstruct:pickaxe_head>",
+            "Smeltery Controller (Tinkers)": "<item:tconstruct:smeltery_controller>",
+            
+            # Applied Energistics 2
+            "ME Controller (AE2)": "<item:appliedenergistics2:controller>",
+            "ME Drive (AE2)": "<item:appliedenergistics2:drive>",
+            "Logic Processor (AE2)": "<item:appliedenergistics2:logic_processor>",
+            "Calculation Processor (AE2)": "<item:appliedenergistics2:calculation_processor>",
+            "Engineering Processor (AE2)": "<item:appliedenergistics2:engineering_processor>",
+            "Silicon (AE2)": "<item:appliedenergistics2:silicon>",
+            "Fluix Crystal (AE2)": "<item:appliedenergistics2:fluix_crystal>",
+            
+            # Mekanism
+            "Osmium Ingot (Mekanism)": "<item:mekanism:ingot_osmium>",
+            "Steel Ingot (Mekanism)": "<item:mekanism:ingot_steel>",
+            "Enriched Iron (Mekanism)": "<item:mekanism:enriched_iron>",
+            "Basic Control Circuit (Mekanism)": "<item:mekanism:basic_control_circuit>",
+            "Metallurgic Infuser (Mekanism)": "<item:mekanism:metallurgic_infuser>",
+            
+            # Create
+            "Andesite Alloy (Create)": "<item:create:andesite_alloy>",
+            "Brass Ingot (Create)": "<item:create:brass_ingot>",
+            "Cogwheel (Create)": "<item:create:cogwheel>",
+            "Large Cogwheel (Create)": "<item:create:large_cogwheel>",
+            "Shaft (Create)": "<item:create:shaft>",
+            "Mechanical Crafter (Create)": "<item:create:mechanical_crafter>",
+            
+            # Immersive Engineering
+            "Copper Wire (IE)": "<item:immersiveengineering:wire_copper>",
+            "Steel Ingot (IE)": "<item:immersiveengineering:ingot_steel>",
+            "Component Iron (IE)": "<item:immersiveengineering:component_iron>",
+            "Component Steel (IE)": "<item:immersiveengineering:component_steel>",
+            "Treated Wood Planks (IE)": "<item:immersiveengineering:treated_wood_horizontal>",
+            
+            # Industrial Foregoing
+            "Plastic (IF)": "<item:industrialforegoing:plastic>",
+            "Machine Frame (IF)": "<item:industrialforegoing:machine_frame_pity>",
+            "Pink Slime (IF)": "<item:industrialforegoing:pink_slime>",
+            
+            # Botania
+            "Livingwood (Botania)": "<item:botania:livingwood>",
+            "Livingrock (Botania)": "<item:botania:livingrock>",
+            "Mana Pearl (Botania)": "<item:botania:mana_pearl>",
+            "Mana Diamond (Botania)": "<item:botania:mana_diamond>",
+            "Manasteel Ingot (Botania)": "<item:botania:manasteel_ingot>",
+            
+            # Ender IO
+            "Dark Steel Ingot (EIO)": "<item:enderio:dark_steel_ingot>",
+            "Electrical Steel Ingot (EIO)": "<item:enderio:electrical_steel_ingot>",
+            "Energetic Alloy Ingot (EIO)": "<item:enderio:energetic_alloy_ingot>",
+            "Vibrant Alloy Ingot (EIO)": "<item:enderio:vibrant_alloy_ingot>",
+            
+            # Actually Additions
+            "Black Quartz (AA)": "<item:actuallyadditions:black_quartz>",
+            "Restonia Crystal (AA)": "<item:actuallyadditions:restonia_crystal>",
+            "Palis Crystal (AA)": "<item:actuallyadditions:palis_crystal>",
+            
+            # JEI/REI (common utility mods)
+            "JEI Bookmark (JEI)": "<item:jei:bookmark>",
+        }
+        
+        # Add example items to mod_items
+        self.mod_items.update(example_items)
+        self.item_mapping.update(example_items)
+        
+        # Update all comboboxes
+        self.update_all_comboboxes()
+        
+        messagebox.showinfo("Items de Ejemplo", f"Se cargaron {len(example_items)} items de ejemplo de mods populares:\n\n• Thermal Expansion\n• Tinkers' Construct\n• Applied Energistics 2\n• Mekanism\n• Create\n• Immersive Engineering\n• Y más...")
     
     def load_script(self):
         """Load and parse the selected script"""

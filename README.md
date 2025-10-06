@@ -32,11 +32,16 @@ Una interfaz gráfica para gestionar recetas de CraftTweaker para Minecraft 1.20
    - Haz clic en "Seleccionar Script" para abrir un archivo .zs existente
    - O haz clic en "Nuevo Script" para crear uno nuevo
 
-2. **Seleccionar Tipo de Receta**:
+2. **Cargar Items de Mods (Opcional)**:
+   - Haz clic en "Seleccionar Carpeta de Mods" y elige tu carpeta de mods de Minecraft
+   - Haz clic en "Cargar Items de Mods" para detectar automáticamente items de mods instalados
+   - Los items de mods aparecerán en todos los comboboxes con filtrado
+
+3. **Seleccionar Tipo de Receta**:
    - Elige el tipo: Mesa de Crafteo, Horno, Alto Horno, Ahumador, Fogata, Cortapiedras, Mesa de Herrería, o Soporte de Pociones
    - La interfaz se adapta automáticamente al tipo seleccionado
 
-3. **Crear Nueva Receta**:
+4. **Crear Nueva Receta**:
    - Haz clic en "Nueva Receta" para limpiar el editor
    - Ingresa el nombre de la receta
    - Selecciona el item de salida y **ajusta la cantidad** (1-64)
@@ -44,12 +49,12 @@ Una interfaz gráfica para gestionar recetas de CraftTweaker para Minecraft 1.20
    - **Para otros tipos**: Ingresa el item de entrada y ajusta parámetros específicos
    - Haz clic en "Agregar Receta"
 
-4. **Editar Receta**:
+5. **Editar Receta**:
    - Selecciona una receta de la lista
    - Modifica los campos necesarios
    - Haz clic en "Actualizar Receta"
 
-5. **Guardar**:
+6. **Guardar**:
    - Haz clic en "Guardar Script" para guardar todas las recetas al archivo
 
 ## 🔍 Sistema de Filtrado Inteligente
@@ -94,6 +99,53 @@ La aplicación permite **ajustar la cantidad de items de salida** de 1 a 64:
 - ✅ **Balanceo de juego** - Ajusta la economía del servidor
 - ✅ **Recetas OP** - Para servidores creativos o modpacks
 - ✅ **Optimización** - Reduce el tiempo de crafteo repetitivo
+
+## 🔌 Soporte para Mods
+
+La aplicación puede **detectar automáticamente items de mods instalados**:
+
+### **Cómo Funciona:**
+1. **Selecciona tu carpeta de mods** - Normalmente `.minecraft/mods/`
+2. **Detección automática** - Escanea archivos `.jar` de mods
+3. **Extracción de items** - Lee los modelos de items desde `assets/modid/models/item/`
+4. **Nombres legibles** - Convierte `snake_case` a "Nombres Legibles (Mod)"
+5. **Integración completa** - Los items aparecen en todos los comboboxes con filtrado
+
+### **Mods Soportados:**
+- ✅ **Forge** - Mods de Minecraft Forge
+- ✅ **NeoForge** - Nueva plataforma de modding
+- ✅ **Fabric** - Mods de Fabric Loader
+- ✅ **Quilt** - Compatible con estructura Fabric
+
+### **Mods Populares Compatibles:**
+- 🔥 **Thermal Expansion** - Máquinas térmicas, engranajes, marcos
+- ⚒️ **Tinkers' Construct** - Herramientas modulares, aleaciones
+- 💎 **Applied Energistics 2** - Sistemas ME, procesadores, cables
+- ⚗️ **Mekanism** - Máquinas químicas, lingotes, gases
+- 🏭 **Create** - Engranajes, aleaciones, máquinas mecánicas
+- ⚡ **Immersive Engineering** - Cables, máquinas industriales
+- 🌿 **Botania** - Flores mágicas, runas, herramientas de maná
+- 🔬 **Industrial Foregoing** - Máquinas automáticas, plásticos
+
+### **Características:**
+- ✅ **Detección automática** - No necesitas configurar nada manualmente
+- ✅ **Filtrado inteligente** - Busca por nombre de mod o item
+- ✅ **Límite inteligente** - Máximo 30 items por mod para evitar saturación
+- ✅ **Nombres descriptivos** - "Copper Gear (Thermal)" en lugar de "thermal:gear_copper"
+- ✅ **Códigos correctos** - Genera `<item:modid:itemname>` automáticamente
+
+### **Ejemplo de Uso:**
+```javascript
+// Items de Thermal Expansion detectados automáticamente
+craftingTable.addShaped("maquina_termica_custom",
+    <item:thermal:machine_frame>,
+    [
+        [<item:thermal:copper_gear>, <item:thermal:copper_gear>, <item:thermal:copper_gear>],
+        [<item:thermal:copper_gear>, <item:minecraft:redstone_block>, <item:thermal:copper_gear>],
+        [<item:thermal:copper_gear>, <item:thermal:copper_gear>, <item:thermal:copper_gear>]
+    ]
+);
+```
 
 ## 🔧 Tipos de Recetas Soportados
 
@@ -156,7 +208,7 @@ craftingTable.addShaped("nombre_receta",
 
 ## Items y Tags Soportados
 
-La aplicación incluye **más de 500 items** organizados por categorías, todos con nombres en español:
+La aplicación incluye **más de 500 items de Minecraft vanilla** + **items ilimitados de mods**, todos con nombres en español:
 
 ### 🔷 Gemas y Minerales
 - Diamante, Esmeralda, Lapislázuli, Cuarzo, Fragmento de Amatista
@@ -229,6 +281,15 @@ La aplicación incluye **más de 500 items** organizados por categorías, todos 
 - **Especiales:** Reparación (Mending)
 - **Total:** Más de 50 libros encantados diferentes
 
+### 🔌 Items de Mods (Detección Automática)
+- **Thermal Expansion:** Engranajes, Marcos de Máquina, Aleaciones
+- **Tinkers' Construct:** Cabezas de Herramientas, Aleaciones, Fundición
+- **Applied Energistics 2:** Procesadores, Cables, Cristales
+- **Mekanism:** Lingotes Especiales, Máquinas, Gases
+- **Create:** Aleaciones, Engranajes, Componentes Mecánicos
+- **Immersive Engineering:** Cables, Lingotes, Máquinas Industriales
+- **Y cientos más** dependiendo de tus mods instalados
+
 ### 🏷️ Tags Útiles
 - "Cualquier Tablón", "Cualquier Tronco", "Cualquier Lana", etc.
 
@@ -236,9 +297,13 @@ La aplicación incluye **más de 500 items** organizados por categorías, todos 
 
 ```
 gestor de crafteo/
-├── main.py              # Aplicación principal
-├── requirements.txt     # Dependencias (solo documentación)
-└── README.md           # Este archivo
+├── main.py                      # Aplicación principal
+├── requirements.txt             # Dependencias (solo documentación)
+├── README.md                   # Este archivo
+├── ejemplo_cantidades.zs       # Recetas con cantidades personalizadas
+├── ejemplo_pociones_libros.zs  # Pociones y libros encantados
+├── ejemplo_con_mods.zs         # Ejemplos con items de mods
+└── tipos_de_recetas.md         # Documentación de tipos de recetas
 ```
 
 ## Funcionalidades Técnicas
