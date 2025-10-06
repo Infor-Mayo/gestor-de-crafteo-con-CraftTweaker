@@ -1,0 +1,10 @@
+# CraftTweaker Recipe Manager Requirements
+# This application uses only Python standard library modules
+# No additional packages required
+
+# Python 3.6+ required for:
+# - tkinter (GUI framework)
+# - re (regular expressions)
+# - os (file operations)
+# - json (data serialization)
+# - typing (type hints)
