@@ -37,11 +37,16 @@ Una interfaz gráfica para gestionar recetas de CraftTweaker para Minecraft 1.20
    - Haz clic en "Cargar Items de Mods" para detectar automáticamente items de mods instalados
    - Los items de mods aparecerán en todos los comboboxes con filtrado
 
-3. **Seleccionar Tipo de Receta**:
+3. **Activar Iconos de Items (Opcional)**:
+   - Marca "Mostrar iconos de items" para una experiencia visual mejorada
+   - **Con dependencias:** Extrae iconos reales desde archivos JAR de mods (requiere `pip install Pillow`)
+   - **Sin dependencias:** Usa emojis como iconos de texto (funciona sin instalaciones adicionales)
+
+4. **Seleccionar Tipo de Receta**:
    - Elige el tipo: Mesa de Crafteo, Horno, Alto Horno, Ahumador, Fogata, Cortapiedras, Mesa de Herrería, o Soporte de Pociones
    - La interfaz se adapta automáticamente al tipo seleccionado
 
-4. **Crear Nueva Receta**:
+5. **Crear Nueva Receta**:
    - Haz clic en "Nueva Receta" para limpiar el editor
    - Ingresa el nombre de la receta
    - Selecciona el item de salida y **ajusta la cantidad** (1-64)
@@ -49,12 +54,12 @@ Una interfaz gráfica para gestionar recetas de CraftTweaker para Minecraft 1.20
    - **Para otros tipos**: Ingresa el item de entrada y ajusta parámetros específicos
    - Haz clic en "Agregar Receta"
 
-5. **Editar Receta**:
+6. **Editar Receta**:
    - Selecciona una receta de la lista
    - Modifica los campos necesarios
    - Haz clic en "Actualizar Receta"
 
-6. **Guardar**:
+7. **Guardar**:
    - Haz clic en "Guardar Script" para guardar todas las recetas al archivo
 
 ## 🔍 Sistema de Filtrado Inteligente
@@ -78,6 +83,40 @@ Una interfaz gráfica para gestionar recetas de CraftTweaker para Minecraft 1.20
 - ✅ **Intuitivo**: No necesitas recordar nombres exactos
 - ✅ **Eficiente**: Maneja más de 200 items fácilmente
 - ✅ **Accesible**: Perfecto para usuarios con muchos mods
+- ✅ **Compatible con iconos**: Funciona perfectamente con iconos de texto y reales
+
+## 🎨 Sistema de Iconos Visuales
+
+La aplicación incluye **iconos para items** que hacen la interfaz más intuitiva:
+
+### **Dos Modos de Iconos:**
+
+#### **🖼️ Iconos Reales (Extracción Local)**
+- **Instalación:** `pip install Pillow`
+- **Fuente:** Extrae directamente desde archivos JAR de mods
+- **Calidad:** Iconos originales de los mods en 24x24 píxeles
+- **Cobertura:** Items de mods instalados + iconos generados para vanilla
+
+#### **😀 Iconos de Texto (Sin Dependencias)**
+- **Instalación:** Ninguna (funciona inmediatamente)
+- **Fuente:** Emojis del sistema
+- **Calidad:** Iconos coloridos y reconocibles
+- **Cobertura:** 70+ tipos de items diferentes
+
+### **Ejemplos de Iconos de Texto:**
+- 💎 **Diamante** - 💚 **Esmeralda** - 🟨 **Oro** - ⚪ **Hierro**
+- ⚔️ **Espadas** - ⛏️ **Picos** - 🪓 **Hachas** - 🛡️ **Escudos**
+- 🧪 **Pociones** - 📖 **Libros** - 🔥 **Hornos** - 📦 **Cofres**
+- 🍖 **Comida** - 🌾 **Cultivos** - 🏹 **Arcos** - 🕯️ **Antorchas**
+
+### **Características:**
+- ✅ **Extracción directa** - Lee iconos desde archivos JAR de mods
+- ✅ **Sin internet** - No requiere conexión, todo es local
+- ✅ **Filtrado inteligente** - Busca por nombre ignorando iconos
+- ✅ **Activación opcional** - Checkbox para activar/desactivar
+- ✅ **Fallback automático** - Usa iconos de texto si no hay dependencias
+- ✅ **Caché inteligente** - Los iconos se cargan una sola vez
+- ✅ **Iconos originales** - Usa las texturas exactas de los mods
 
 ## 🔢 Control de Cantidades de Salida
 

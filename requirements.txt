@@ -1,10 +1,23 @@
-# CraftTweaker Recipe Manager Requirements
-# This application uses only Python standard library modules
-# No additional packages required
+# CraftTweaker Recipe Manager - Requirements
 
-# Python 3.6+ required for:
+# Required packages for full functionality:
+Pillow>=9.0.0          # For image processing and icon extraction from mod files
+
+# Optional packages (application will work without these):
+# - All other functionality uses Python standard libraries
+
+# Standard libraries used:
 # - tkinter (GUI framework)
+# - os (file operations) 
+# - json (JSON parsing)
 # - re (regular expressions)
-# - os (file operations)
-# - json (data serialization)
 # - typing (type hints)
+# - zipfile (mod JAR file reading)
+# - io (image data handling)
+# - urllib.parse (URL encoding)
+
+# Installation:
+# pip install -r requirements.txt
+
+# To run the application:
+# python main.py
